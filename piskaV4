@@ -1,0 +1,172 @@
+-- Swin & Jack | Jailbreak ULTIMATE HUB (v4)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Создание GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "SwinUltimateHub"
+gui.ResetOnSpawn = false
+gui.Parent = game:GetService("CoreGui")
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 280, 0, 480)
+Main.Position = UDim2.new(0.5, -140, 0.5, -240)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.Parent = gui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Title.Text = "Jailbreak | Swin & Jack ULTIMATE"
+Title.TextColor3 = Color3.fromRGB(255, 50, 50)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.Parent = Main
+
+-- Переменные
+local GodMode, SpeedHack, Fly, Noclip, InfJump, KillAura, AutoRob = false, false, false, false, false, false, false
+
+-- Функции
+local function CreateToggle(name, yPos, default, callback)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(0.9, 0, 0, 30)
+    Btn.Position = UDim2.new(0.05, 0, 0, yPos)
+    Btn.BackgroundColor3 = default and Color3.fromRGB(0, 150, 70) or Color3.fromRGB(150, 0, 0)
+    Btn.Text = name .. ": " .. (default and "ON" or "OFF")
+    Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Btn.Font = Enum.Font.SourceSansBold
+    Btn.TextSize = 14
+    Btn.Parent = Main
+    local state = default
+    Btn.MouseButton1Click:Connect(function()
+        state = not state
+        Btn.BackgroundColor3 = state and Color3.fromRGB(0, 150, 70) or Color3.fromRGB(150, 0, 0)
+        Btn.Text = name .. ": " .. (state and "ON" or "OFF")
+        callback(state)
+    end)
+end
+
+CreateToggle("God Mode", 40, GodMode, function(s) GodMode = s end)
+CreateToggle("Speed Hack", 75, SpeedHack, function(s) SpeedHack = s end)
+CreateToggle("Fly (Полёт)", 110, Fly, function(s) Fly = s end)
+CreateToggle("Noclip (Сквозь стены)", 145, Noclip, function(s) Noclip = s end)
+CreateToggle("Infinite Jump", 180, InfJump, function(s) InfJump = s end)
+CreateToggle("Kill Aura (Авто-арест)", 215, KillAura, function(s) KillAura = s end)
+CreateToggle("Auto-Rob (Грабёж)", 250, AutoRob, function(s) AutoRob = s end)
+
+-- ТЕЛЕПОРТ К ЗДАНИЯМ (Ищет объекты в игре, а не по координатам)
+local Label = Instance.new("TextLabel")
+Label.Size = UDim2.new(0.9, 0, 0, 20)
+Label.Position = UDim2.new(0.05, 0, 0, 290)
+Label.BackgroundTransparency = 1
+Label.Text = "--- ТЕЛЕПОРТ К ЦЕЛИ ---"
+Label.TextColor3 = Color3.fromRGB(200, 200, 200)
+Label.Font = Enum.Font.SourceSansBold
+Label.TextSize = 12
+Label.Parent = Main
+
+local function CreateTpBtn(name, xPos, yPos, targetName)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(0.42, 0, 0, 30)
+    Btn.Position = UDim2.new(xPos, 0, 0, yPos)
+    Btn.BackgroundColor3 = Color3.fromRGB(60, 60, 200)
+    Btn.Text = name
+    Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Btn.Font = Enum.Font.SourceSansBold
+    Btn.TextSize = 12
+    Btn.Parent = Main
+    Btn.MouseButton1Click:Connect(function()
+        local char = LocalPlayer.Character
+        if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+        
+        -- Ищем объект в Workspace
+        local targetObj = workspace:FindFirstChild(targetName)
+        if targetObj then
+            -- Если нашли, телепортируемся к его центру + 5 стадов вверх, чтобы не застрять в полу
+            local pos = targetObj:GetPivot().Position + Vector3.new(0, 5, 0)
+            char.HumanoidRootPart.CFrame = CFrame.new(pos)
+        else
+            -- Если объект не найден, ищем по частям
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v.Name:lower():find(targetName:lower()) and v:IsA("BasePart") then
+                    char.HumanoidRootPart.CFrame = CFrame.new(v.Position + Vector3.new(0, 5, 0))
+                    break
+                end
+            end
+        end
+    end)
+end
+
+CreateTpBtn("Bank", 0.05, 315, "Bank")
+CreateTpBtn("Jewelry", 0.53, 315, "Jewelry")
+CreateTpBtn("Museum", 0.05, 350, "Museum")
+CreateTpBtn("Casino", 0.53, 350, "Casino")
+CreateTpBtn("Oil Rig", 0.05, 385, "OilRig")
+CreateTpBtn("Bank Truck", 0.53, 385, "BankTruck")
+
+-- ЛОГИКА ФИЧ
+-- 1. Noclip
+RunService.Stepped:Connect(function()
+    if Noclip and LocalPlayer.Character then
+        for _, v in pairs(LocalPlayer.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+end)
+
+-- 2. Infinite Jump
+UserInputService.JumpRequest:Connect(function()
+    if InfJump and LocalPlayer.Character then
+        local hum = LocalPlayer.Character:FindFirstChild("Humanoid")
+        if hum then hum:ChangeState("Jumping") end
+    end
+end)
+
+-- 3. Основной цикл
+task.spawn(function()
+    while task.wait(0.1) do
+        local char = LocalPlayer.Character
+        if char then
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            local humanoid = char:FindFirstChild("Humanoid")
+            
+            if GodMode and humanoid then humanoid.Health = humanoid.MaxHealth end
+            if SpeedHack and humanoid then humanoid.WalkSpeed = 60 end
+            
+            -- Fly
+            if Fly and hrp then
+                local moveDir = humanoid.MoveDirection
+                hrp.Velocity = Vector3.new(moveDir.X * 80, (workspace.CurrentCamera.CFrame.LookVector.Y * 80), moveDir.Z * 80)
+            end
+            
+            -- Kill Aura
+            if KillAura and hrp then
+                for _, p in pairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        if (hrp.Position - p.Character.HumanoidRootPart.Position).Magnitude < 25 then
+                            local tool = char:FindFirstChildWhichIsA("Tool")
+                            if tool then tool:Activate() end
+                        end
+                    end
+                end
+            end
+            
+            -- Auto Rob
+            if AutoRob and hrp then
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if v:IsA("ProximityPrompt") and v.Enabled then
+                        local pPart = v.Parent
+                        if pPart and pPart:IsA("BasePart") and (hrp.Position - pPart.Position).Magnitude < 25 then
+                            fireproximityprompt(v)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
